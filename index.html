@@ -99,15 +99,6 @@
         line-height: 1.55;
         color: var(--ink-soft);
       }
-      /* ---------- Dedication ---------- */
-      .dedication {
-        margin: 0 4px 10px;
-        font-size: 14px;
-        line-height: 1.4;
-        color: var(--ink-soft);
-        text-align: left;
-        letter-spacing: 0.02em;
-      }
       .hint strong { color: var(--ink); font-weight: 600; }
       /* ---------- Controls ---------- */
       .controls {
@@ -280,7 +271,6 @@
       </div>
     </div>
     <main>
-      <p class="dedication">Love you ❤️</p>
       <div class="stage-wrap" id="stageWrap">
         <canvas id="stage" role="img"
           aria-label="Animated ASCII portrait made of coloured characters. The eyes follow your pointer and blink; a soft wave moves through the characters."></canvas>
@@ -564,6 +554,19 @@
             }
           }
         }
+
+        // Dedication written inside the portrait itself, bottom-left,
+        // drawn on the canvas so it is part of the picture (and of a
+        // saved PNG) rather than a caption above it.
+        ctx.save();
+        ctx.font = "600 96px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.shadowColor = "rgba(0,0,0,0.7)";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillText("Love you ❤️", 72, canvas.height - 64);
+        ctx.restore();
       }
 
       function loop(now) {
