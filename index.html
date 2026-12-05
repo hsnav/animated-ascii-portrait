@@ -216,6 +216,43 @@
         cursor: pointer;
       }
       .spacer { flex: 1 1 auto; }
+      /* ---------- Password lock ---------- */
+      #lockOverlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        padding: 20px;
+      }
+      .lock-box {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 28px 24px;
+        max-width: 340px;
+        width: 100%;
+        text-align: center;
+      }
+      .lock-box h1 { font-size: 20px; margin: 0 0 8px; }
+      .lock-box p { font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 16px; }
+      .lock-box input {
+        width: 100%;
+        font: inherit;
+        font-size: 15px;
+        padding: 11px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        margin-bottom: 12px;
+        text-align: center;
+      }
+      .lock-box input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .lock-err { color: #b3261e; min-height: 1.2em; margin: 10px 0 0 !important; }
       @media (max-width: 560px) {
         .controls { gap: 8px 10px; padding: 12px; }
         input[type="range"] { width: 104px; }
@@ -224,6 +261,15 @@
     </style>
   </head>
   <body>
+    <div id="lockOverlay" role="dialog" aria-label="Password required">
+      <div class="lock-box">
+        <h1>Animated ASCII Portrait</h1>
+        <p>This portrait is locked. Enter the password to view it.</p>
+        <input type="password" id="lockInput" placeholder="Password" autocomplete="off" />
+        <button type="button" class="btn primary" id="lockBtn">Unlock</button>
+        <p class="lock-err" id="lockErr"></p>
+      </div>
+    </div>
     <main>
       <div class="stage-wrap" id="stageWrap">
         <canvas id="stage" role="img"
@@ -425,7 +471,7 @@
         if (blinkStart < 0 && now > nextBlink) blinkStart = now;
         var blink = 0;
         if (blinkStart >= 0) {
-          var p = (now - blinkStart) / 380;
+          var p = (now - blinkStart) / 450;
           if (p >= 1) { blinkStart = -1; nextBlink = now + 1600 + Math.random() * 1400; }
           else blink = Math.sin(p * Math.PI);
         }
@@ -484,22 +530,29 @@
             var cyp = (eye.y * rows + sy + 0.5) * CELL_H * SCALE;
             var rx = CELL_W * SCALE * 1.55;
             var ry = CELL_H * SCALE * 0.88 * (1 - blink * 0.94);
-            ctx.beginPath();
-            ctx.ellipse(cxp, cyp, rx, Math.max(ry, 1.2), 0, 0, Math.PI * 2);
-            ctx.fillStyle = "#060505";
-            ctx.fill();
-            if (blink < 0.55) {
+            if (blink < 0.5) {
               ctx.beginPath();
-              ctx.ellipse(cxp - rx * 0.32, cyp - ry * 0.34, rx * 0.20, Math.max(ry * 0.20, 0.8), 0, 0, Math.PI * 2);
-              ctx.fillStyle = "rgba(255,255,255,0.85)";
+              ctx.ellipse(cxp, cyp, rx, Math.max(ry, 1.2), 0, 0, Math.PI * 2);
+              ctx.fillStyle = "#060505";
               ctx.fill();
+              if (blink < 0.08) {
+                ctx.beginPath();
+                ctx.ellipse(cxp - rx * 0.32, cyp - ry * 0.34, rx * 0.20, Math.max(ry * 0.20, 0.8), 0, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255,255,255,0.85)";
+                ctx.fill();
+              }
             }
-            // Visible closed-eye: a horizontal lid bar across the whole eye,
-            // so the blink reads clearly on a phone with no click needed.
-            // Blinking is automatic (on a timer), never on click.
-            if (blink > 0.12) {
-              ctx.fillStyle = "rgba(6,5,5," + blink.toFixed(2) + ")";
-              ctx.fillRect(cxp - rx * 2.0, cyp - CELL_H * SCALE * 0.30, rx * 4.0, CELL_H * SCALE * 0.60);
+            // Closed eye: a light skin lid with a dark lash line, so the
+            // blink reads clearly on a phone with no click needed. The lid
+            // is light (like the skin around the eye), not black — a black
+            // bar over the dark eye was invisible, and only the white glint
+            // in the pupil showed. Blinking is automatic (on a timer).
+            if (blink > 0.05) {
+              var la = blink.toFixed(2);
+              ctx.fillStyle = "rgba(230,217,200," + la + ")";
+              ctx.fillRect(cxp - rx * 2.2, cyp - CELL_H * SCALE * 0.55, rx * 4.4, CELL_H * SCALE * 1.1);
+              ctx.fillStyle = "rgba(6,5,5," + la + ")";
+              ctx.fillRect(cxp - rx * 2.2, cyp - CELL_H * SCALE * 0.08, rx * 4.4, CELL_H * SCALE * 0.16);
             }
           }
         }
@@ -603,13 +656,43 @@
       });
 
       /* ---------- Go ---------- */
+      /* Password gate: the portrait stays hidden until the right password
+         is entered. This is a simple lock for casual visitors — the
+         password sits in this page, so anyone who reads the page code
+         could find it. It is not bank-level security. */
+      var SITE_PASSWORD = "9313";
+      var lockOverlay = document.getElementById("lockOverlay");
+      var lockInput = document.getElementById("lockInput");
+      var lockErr = document.getElementById("lockErr");
+      function unlock() {
+        if (lockInput.value === SITE_PASSWORD) {
+          lockOverlay.style.display = "none";
+          try { sessionStorage.setItem("ascii-unlocked", "1"); } catch (e) {}
+          buildSamples();
+          render(performance.now());
+          startLoop();
+        } else {
+          lockErr.textContent = "Wrong password. Try again.";
+          lockInput.select();
+        }
+      }
+      document.getElementById("lockBtn").addEventListener("click", unlock);
+      lockInput.addEventListener("keydown", function (ev) { if (ev.key === "Enter") unlock(); });
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         motionAmt = 0.15;
         motion.value = "15"; motionOut.textContent = "15";
       }
-      buildSamples();
-      render(performance.now());
-      startLoop();
+      var unlockedBefore = false;
+      try { unlockedBefore = sessionStorage.getItem("ascii-unlocked") === "1"; } catch (e) {}
+      if (unlockedBefore) {
+        lockOverlay.style.display = "none";
+        buildSamples();
+        render(performance.now());
+        startLoop();
+      } else {
+        buildSamples();
+        lockInput.focus();
+      }
     </script>
   </body>
 </html>
