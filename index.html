@@ -403,7 +403,7 @@
       var pointer = { x: 0.5, y: 0.42, active: false };
       var lastFrame = 0;
       var blinkStart = -1;
-      var nextBlink = 1800 + Math.random() * 1400;
+      var nextBlink = 1200 + Math.random() * 800;
 
       function setPointer(e) {
         var r = canvas.getBoundingClientRect();
@@ -425,8 +425,8 @@
         if (blinkStart < 0 && now > nextBlink) blinkStart = now;
         var blink = 0;
         if (blinkStart >= 0) {
-          var p = (now - blinkStart) / 320;
-          if (p >= 1) { blinkStart = -1; nextBlink = now + 1800 + Math.random() * 1800; }
+          var p = (now - blinkStart) / 380;
+          if (p >= 1) { blinkStart = -1; nextBlink = now + 1600 + Math.random() * 1400; }
           else blink = Math.sin(p * Math.PI);
         }
         // Gaze target: pointer, or a slow idle wander
@@ -493,6 +493,13 @@
               ctx.ellipse(cxp - rx * 0.32, cyp - ry * 0.34, rx * 0.20, Math.max(ry * 0.20, 0.8), 0, 0, Math.PI * 2);
               ctx.fillStyle = "rgba(255,255,255,0.85)";
               ctx.fill();
+            }
+            // Visible closed-eye: a horizontal lid bar across the whole eye,
+            // so the blink reads clearly on a phone with no click needed.
+            // Blinking is automatic (on a timer), never on click.
+            if (blink > 0.12) {
+              ctx.fillStyle = "rgba(6,5,5," + blink.toFixed(2) + ")";
+              ctx.fillRect(cxp - rx * 2.0, cyp - CELL_H * SCALE * 0.30, rx * 4.0, CELL_H * SCALE * 0.60);
             }
           }
         }
