@@ -321,11 +321,11 @@
         rgb: window.RGB };
       /* Eye anchors, as fractions of the picture (calibrated for this portrait). */
       var PORTRAIT_EYES = [
-        { x: 0.429, y: 0.337 },
-        { x: 0.629, y: 0.301 }
+        { x: 0.426, y: 0.334 },
+        { x: 0.633, y: 0.299 }
       ];
       /* Chin (from the same calibration: left eye centre, right eye centre,
-         then chin): x 0.579, y 0.655 in the cropped grid. The renderer uses
+         then chin): x 0.579, y 0.687 in the cropped grid. The renderer uses
          only the eye anchors above; the chin is recorded for reference. */
 
       var RAMP = " .·:;~-=+x*1?7%#8@";
@@ -542,20 +542,15 @@
                 ctx.fill();
               }
             }
-            // Closed eye: a skin-tone lid exactly eye-sized, with a thin
-            // dark lash line — so the blink reads as the eye closing. The
-            // lid colour (214,177,160) is the skin tone sampled from around
-            // the eyes, and it is only as wide as the eye itself: the
-            // earlier pale, oversized lid looked like a white bar across
-            // the face. The pupil is already hidden above while blinking,
-            // and the white glint is hidden too. Blinking is automatic
+            // Closed eye: nothing is pasted over the eye — no lid
+            // rectangle at all, so no white strip can appear. The pupil
+            // is already hidden above while blinking and the white glint
+            // is hidden too; only a single thin dark lash line is drawn
+            // exactly on the eye-centre line. Blinking is automatic
             // (on a timer).
             if (blink > 0.05) {
-              var la = blink.toFixed(2);
-              ctx.fillStyle = "rgba(214,177,160," + la + ")";
-              ctx.fillRect(cxp - rx * 1.3, cyp - CELL_H * SCALE * 0.48, rx * 2.6, CELL_H * SCALE * 0.95);
-              ctx.fillStyle = "rgba(6,5,5," + la + ")";
-              ctx.fillRect(cxp - rx * 1.3, cyp - CELL_H * SCALE * 0.08, rx * 2.6, CELL_H * SCALE * 0.16);
+              ctx.fillStyle = "rgba(6,5,5," + blink.toFixed(2) + ")";
+              ctx.fillRect(cxp - rx * 1.8, cyp - CELL_H * SCALE * 0.09, rx * 3.6, CELL_H * SCALE * 0.18);
             }
           }
         }
